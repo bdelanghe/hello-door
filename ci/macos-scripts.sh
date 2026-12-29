@@ -87,11 +87,14 @@ hello "$work/known" accept-new >/dev/null 2>&1
 
 ends 'STOPPED: usage' key_test
 ends 'STOPPED: no test is open' key_test end
+ends 'STOPPED: no test is open' key_test check
 ends 'READY: ' key_test start
 [ "$(grep -cE '^(REAL|TEMPORARY) key: first four ([0-9a-f]{2} ){3}[0-9a-f]{2}, last four ([0-9a-f]{2} ){3}[0-9a-f]{2}$' "$work/out")" = 2 ]
 real=$(ssh-keygen -y -f "$folder/door-key" | ssh-keygen -l -E md5 -f - | grep -oE '([0-9a-f]{2}:){15}[0-9a-f]{2}' | tr : ' ')
 grep -qF "REAL key: first four ${real:0:11}, last four ${real:36:11}" "$work/out"
 ends 'STOPPED: a test is open already' key_test start
+ends 'READY: ' key_test check
+[ "$(grep -c ' key: first four ' "$work/out")" = 2 ]
 [ -d "$spare" ]
 # A client that remembers the real key is not fooled.
 if hello "$work/known" yes >"$work/said" 2>&1; then exit 1; fi
@@ -119,6 +122,7 @@ ends 'RESTORED: ' key_test end
 ends 'READY: ' key_test start
 pkill -KILL -f "$spare/key"
 pkill -KILL -f 'bash -s start'
+ends 'STOPPED: nothing would bring' key_test check
 ends 'RESTORED: ' key_test end
 [ "$(hello "$work/known" yes)" = 'Hello. The door works.' ]
 [ "$before" = "$(sha256sum "$folder/door-key")" ]

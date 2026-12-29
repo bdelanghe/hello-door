@@ -3,8 +3,9 @@
 # "start" puts a door with a temporary key on the port. The real key file is
 # never opened, moved or changed: only the real door is stopped for a while.
 # "end" puts the real door back. It also comes back by itself after the first
-# hello, after 30 minutes, and at the next login.
-# Usage: key-test.sh start | end
+# hello, after 30 minutes, and after a restart.
+# "check", from a new connection, shows that the test outlived the one before.
+# Usage: key-test.sh start | check | end
 # The last line begins with READY, RESTORED or STOPPED. Nothing else means success.
 set -euo pipefail
 
@@ -34,7 +35,7 @@ shown() { ssh-keyscan -T 5 -t ed25519 -p "$port" "$address" 2>/dev/null </dev/nu
 shows() {
   local want _
   want=$(cat "$1")
-  for _ in $(seq 40); do
+  for _ in $(seq 80); do
     [ -z "$want" ] || [ "$(shown)" != "$want" ] || return 0
     sleep 0.5
   done
@@ -92,7 +93,7 @@ watch() {
 }
 
 clear_away() {
-  rm -f "$test/key" "$test/real.pub" "$test/false.pub" "$test/log" "$test/pid" "$test/end" "$test/watching"
+  rm -f "$test/key" "$test/real.pub" "$test/false.pub" "$test/log" "$test/pid" "$test/watcher" "$test/end" "$test/watching"
   rmdir "$test"
 }
 
@@ -140,11 +141,22 @@ start() {
   if loaded || nc -z "$address" "$port" >/dev/null 2>&1; then stop 'the real door did not stop'; fi
   touch "$test/watching"
   watch </dev/null >/dev/null 2>&1 &
+  echo $! >"$test/watcher"
   shows "$test/false.pub" || stop 'the temporary door does not answer'
   undo=
   echo "REAL key: $real"
   echo "TEMPORARY key: $false"
   result="READY: the temporary key is on the door for $((limit / 60)) minutes at most"
+}
+
+check() {
+  [ -d "$test" ] || stop 'no test is open'
+  kill -0 "$(cat "$test/watcher")" 2>/dev/null || stop 'nothing would bring the real door back by itself; run end'
+  [ -e "$test/watching" ] || stop 'the test is over; run end'
+  shows "$test/false.pub" || stop 'the temporary door does not answer; run end'
+  echo "REAL key: $(pairs "$test/real.pub")"
+  echo "TEMPORARY key: $(pairs "$test/false.pub")"
+  result='READY: the temporary key is on the door'
 }
 
 end() {
@@ -172,8 +184,9 @@ main() {
   PATH="$PATH:/usr/bin:/bin:/usr/sbin:/sbin"
   case "$#:${1-}" in
     1:start) start ;;
+    1:check) check ;;
     1:end) end ;;
-    *) stop 'usage: key-test.sh start | end' ;;
+    *) stop 'usage: key-test.sh start | check | end' ;;
   esac
 }
 
