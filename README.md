@@ -21,3 +21,8 @@ The log says what kind of thing happened, never what a caller sent.
 
 `cargo test` uses throwaway keys and no network. `ci/openssh.sh` tries the built program
 with the OpenSSH client.
+
+On a Mac, `macos/install.sh COMMIT ssh-ed25519 KEY` builds the door from one commit with nix
+and starts it at login, for one user. `hello-door-off`, installed beside the program, switches
+it off and deletes nothing unless told `delete`. Judge both by their last line.
+CI runs them on Linux with a stand-in for `launchctl`; it does not test them on macOS.

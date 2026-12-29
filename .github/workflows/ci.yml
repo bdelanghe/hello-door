@@ -22,3 +22,15 @@ jobs:
       - run: ci/openssh.sh
       - run: cargo install cargo-audit --version 0.23.0 --locked
       - run: cargo audit --deny warnings
+
+  # The build that macos/install.sh does, and that script itself, on Linux.
+  macos-scripts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: shellcheck macos/*.sh ci/*.sh
+      - uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa
+      - run: ci/macos-scripts.sh "$GITHUB_SHA"
