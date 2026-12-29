@@ -52,10 +52,11 @@ pairs() {
 
 # Stops the temporary door, if it runs, and starts the real one, if it does not.
 put_back() {
-  local pid _
+  local pid what _
   pid=$(cat "$test/pid" 2>/dev/null || true)
-  if [ -n "$pid" ] && ps -ww -p "$pid" -o command= 2>/dev/null | grep -qF "$test/key"; then
-    kill "$pid" 2>/dev/null || true
+  if [ -n "$pid" ]; then
+    what=$(ps -ww -p "$pid" -o command= 2>/dev/null || true)
+    [[ $what != *"$test/key"* ]] || kill "$pid" 2>/dev/null || true
   fi
   for _ in $(seq 20); do
     ! loaded || return 0
@@ -70,7 +71,8 @@ watch() {
   trap '' HUP
   "$program" serve "$test/key" 2>"$test/log" &
   echo $! >"$test/pid"
-  local deadline=$(($(date +%s) + limit))
+  local deadline
+  deadline=$(($(date +%s) + limit))
   while [ "$(date +%s)" -lt "$deadline" ] && [ ! -e "$test/end" ] && kill -0 $! 2>/dev/null; do
     if grep -q Answered "$test/log"; then
       sleep 3 # let the answer reach the phone
@@ -104,7 +106,7 @@ start() {
   for tool in launchctl nc ssh-keyscan ssh-keygen; do
     command -v "$tool" >/dev/null || stop "$tool is missing"
   done
-  [ -x "$program" ] && [ -e "$start_file" ] || stop 'the door is not installed'
+  if [ ! -x "$program" ] || [ ! -e "$start_file" ]; then stop 'the door is not installed'; fi
   loaded || stop 'the real door is not running'
   mkdir "$test" 2>/dev/null || stop 'a test is open already, or was not ended: run end'
 
