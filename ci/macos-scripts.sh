@@ -7,7 +7,7 @@ set -euo pipefail
 commit=$1
 work=$(mktemp -d)
 export HOME="$work/home" STATE="$work/state"
-mkdir "$HOME" "$STATE" "$work/bin"
+mkdir -p "$HOME/Library/Application Support" "$STATE" "$work/bin"
 folder="$HOME/Library/Application Support/hello-door"
 start_file="$HOME/Library/LaunchAgents/tools.bounded.hello-door.plist"
 cleanup() {
@@ -63,7 +63,7 @@ install() { bash -s "$@" <macos/install.sh; }
 
 ends 'STOPPED: usage' install "$commit"
 ends 'STOPPED: not an ed25519' install "$commit" ssh-rsa AAAA
-[ ! -e "$HOME/Library" ]
+[ ! -e "$folder" ] && [ ! -e "$start_file" ]
 
 ends 'INSTALLED: ' install "$commit" "$kind" "$key"
 said=$(ssh -F /dev/null -p 47022 -i "$work/phone" -o IdentitiesOnly=yes -o IdentityAgent=none \
