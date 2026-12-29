@@ -31,6 +31,8 @@ case "$1" in
   bootstrap)
     [ ! -e "$STATE/disabled" ]
     mapfile -t part < <(grep -oP '^    <string>\K[^<]*' "$3")
+    part=("${part[@]//&amp;/\&}")
+    part=("${part[@]//\/bin\/wait4path/test -d}") # macOS only
     log=$(grep -oP 'StandardErrorPath</key><string>\K[^<]*' "$3")
     "${part[@]}" 2>"$log" >/dev/null </dev/null &
     echo $! >"$STATE/pid"

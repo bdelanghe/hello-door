@@ -23,7 +23,7 @@ stop() {
 
 finish() {
   if [ -n "$started" ]; then
-    launchctl disable "$domain/$label" || true
+    launchctl disable "$domain/$label" || result="$result. It may start again at login"
     launchctl bootout "$domain/$label" || true
     if launchctl print "$domain/$label" >/dev/null 2>&1; then
       result="$result. It may still be running: use hello-door-off"
@@ -38,7 +38,7 @@ finish() {
 main() {
   trap finish EXIT
   umask 077
-  PATH="$PATH:/usr/bin:/bin:/usr/sbin:/sbin:/nix/var/nix/profiles/default/bin:$HOME/.nix-profile/bin"
+  PATH="$PATH:/usr/bin:/bin:/usr/sbin:/sbin:/run/current-system/sw/bin:/nix/var/nix/profiles/default/bin:$HOME/.nix-profile/bin"
 
   [ $# = 3 ] || stop 'usage: install.sh COMMIT ssh-ed25519 KEY'
   local commit=$1 phone_key="$2 $3"
@@ -75,6 +75,7 @@ main() {
   print=$("$folder/program/bin/hello-door" new-key "$folder/door-key" </dev/null) ||
     stop 'the program does not run here'
 
+  # At login the nix store may not be there yet, so the start waits for it.
   cat >"$start_file" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -83,6 +84,10 @@ main() {
   <key>Label</key><string>$label</string>
   <key>ProgramArguments</key>
   <array>
+    <string>/bin/sh</string>
+    <string>-c</string>
+    <string>/bin/wait4path /nix/store &amp;&amp; exec "\$@"</string>
+    <string>hello-door</string>
     <string>$folder/program/bin/hello-door</string>
     <string>serve</string>
     <string>$folder/door-key</string>
