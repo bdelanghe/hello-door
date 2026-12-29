@@ -1,0 +1,22 @@
+[package]
+name = "hello-door"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.89"
+description = "A small SSH door that accepts one phone key and only says hello"
+publish = false
+
+[dependencies]
+# Few features on purpose: no RSA, no compression, no SHA-1, no CBC.
+russh = { version = "=0.67.1", default-features = false, features = ["ring", "cipher-aes-gcm"] }
+rand = "0.10"
+tokio = { version = "1", features = ["rt", "net", "time", "sync", "io-util", "macros"] }
+
+[dev-dependencies]
+tempfile = "3"
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[profile.release]
+overflow-checks = true
