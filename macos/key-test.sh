@@ -56,7 +56,14 @@ put_back() {
   pid=$(cat "$test/pid" 2>/dev/null || true)
   if [ -n "$pid" ]; then
     what=$(ps -ww -p "$pid" -o command= 2>/dev/null || true)
-    [[ $what != *"$test/key"* ]] || kill "$pid" 2>/dev/null || true
+    if [[ $what == *"$test/key"* ]]; then
+      kill "$pid" 2>/dev/null || true
+      # The port must be free before the real door wants it.
+      for _ in $(seq 50); do
+        kill -0 "$pid" 2>/dev/null || break
+        sleep 0.1
+      done
+    fi
   fi
   for _ in $(seq 20); do
     ! loaded || return 0
@@ -107,8 +114,9 @@ start() {
     command -v "$tool" >/dev/null || stop "$tool is missing"
   done
   if [ ! -x "$program" ] || [ ! -e "$start_file" ]; then stop 'the door is not installed'; fi
+  [ ! -e "$test" ] || stop 'a test is open already, or was not ended: run end'
   loaded || stop 'the real door is not running'
-  mkdir "$test" 2>/dev/null || stop 'a test is open already, or was not ended: run end'
+  mkdir "$test" 2>/dev/null || stop 'no room for the temporary key'
 
   shown >"$test/real.pub"
   if [ ! -s "$test/real.pub" ]; then
