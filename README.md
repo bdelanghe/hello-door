@@ -26,3 +26,6 @@ On a Mac, `macos/install.sh COMMIT ssh-ed25519 KEY` builds the door from one com
 and starts it at login, for one user. `hello-door-off`, installed beside the program, switches
 it off and deletes nothing unless told `delete`. Judge both by their last line.
 CI runs them on Linux with a stand-in for `launchctl`; it does not test them on macOS.
+
+`macos/key-test.sh start` puts a door with a temporary key on the port, to see whether the phone
+notices, and `end` puts the real one back. It does so by itself after one hello or 30 minutes.
