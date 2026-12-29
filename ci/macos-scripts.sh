@@ -11,6 +11,11 @@ mkdir "$HOME" "$STATE" "$work/bin"
 folder="$HOME/Library/Application Support/hello-door"
 start_file="$HOME/Library/LaunchAgents/tools.bounded.hello-door.plist"
 cleanup() {
+  local status=$?
+  if [ "$status" != 0 ] && [ -e "$work/out" ]; then
+    # Shown beside the failed check, where no log has to be opened.
+    echo "::error::$(tail -n 25 "$work/out" | cut -c1-300 | awk '{printf "%s%%0A", $0}')"
+  fi
   [ ! -e "$STATE/pid" ] || kill "$(cat "$STATE/pid")" 2>/dev/null || true
   rm -rf "$work"
 }
@@ -43,7 +48,7 @@ export PATH="$work/bin:$PATH"
 ends() { # expected start of the last line, then the command
   local want=$1 last
   shift
-  "$@" >"$work/out" || true
+  "$@" >"$work/out" 2>&1 || true
   cat "$work/out"
   last=$(tail -n 1 "$work/out")
   [[ $last == "$want"* ]] || {
