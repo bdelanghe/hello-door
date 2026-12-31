@@ -65,7 +65,9 @@ install() { bash -s "$@" <macos/install.sh; }
 
 ends 'STOPPED: usage' install "$commit"
 ends 'STOPPED: not an ed25519' install "$commit" ssh-rsa AAAA
-[ ! -e "$folder" ] && [ ! -e "$start_file" ]
+# One check per line: set -e ignores a failure on the left of &&.
+[ ! -e "$folder" ]
+[ ! -e "$start_file" ]
 
 ends 'INSTALLED: ' install "$commit" "$kind" "$key"
 said=$(ssh -F /dev/null -p 47022 -i "$work/phone" -o IdentitiesOnly=yes -o IdentityAgent=none \
@@ -77,12 +79,15 @@ ends 'STOPPED: the door is already loaded' install "$commit" "$kind" "$key"
 off="$folder/program/bin/hello-door-off"
 ends 'STOPPED: usage' bash "$off" remove
 ends 'OFF: ' bash "$off"
-[ -e "$STATE/disabled" ] && [ -e "$start_file" ] && [ -e "$folder/door-key" ]
+[ -e "$STATE/disabled" ]
+[ -e "$start_file" ]
+[ -e "$folder/door-key" ]
 ends 'OFF: ' bash "$off"
 ends 'STOPPED: there already' install "$commit" "$kind" "$key"
 cp "$off" "$work/off"
 ends 'DELETED: ' bash "$work/off" delete
-[ ! -e "$start_file" ] && [ ! -e "$folder" ]
+[ ! -e "$start_file" ]
+[ ! -e "$folder" ]
 ends 'DELETED: ' bash "$work/off" delete
 
 # Something else on the port: nothing may be written.
@@ -91,5 +96,6 @@ other=$!
 sleep 1
 ends 'STOPPED: something listens' install "$commit" "$kind" "$key"
 kill "$other"
-[ ! -e "$folder" ] && [ ! -e "$start_file" ]
+[ ! -e "$folder" ]
+[ ! -e "$start_file" ]
 echo 'ok: the macOS scripts say what they did'
